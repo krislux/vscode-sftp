@@ -18,5 +18,24 @@ When you open a file in the Remote Explorer, download it and open the local copy
 | --- | --- | --- |
 | *sftp.downloadWhenOpenInRemoteExplorer* | *boolean* | `false` |
 
+### sftp.templates
+Templates for `SFTP: Config`: each key is a template name, each value the content of an `sftp.json`. Add them with `SFTP: Save Config as Template` and remove them with `SFTP: Delete Template`, or edit them here. They are synced with Settings Sync, so they must not contain passwords.
+
+```json
+"sftp.templates": {
+  "Key login, local/test/prod": {
+    "username": "me",
+    "privateKeyPath": "~/.ssh/id_ed25519",
+    "uploadOnSave": true,
+    "profiles": {
+      "local": { "uploadOnSave": false },
+      "test": { "host": "test.example.com", "remotePath": "/var/www/site" },
+      "prod": { "host": "example.com", "remotePath": "/var/www/site" }
+    },
+    "defaultProfile": "local"
+  }
+}
+```
+
 ### remotefs.remote
 Shared connection settings that several projects can refer to with the [remote](configuration.md#remote) option. See [Configuration in User Setting](../README.md#configuration-in-user-setting).

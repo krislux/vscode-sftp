@@ -5,6 +5,7 @@ import * as v from '../helper/validate';
 import { CONFIG_PATH } from '../constants';
 import { reportError } from '../helper';
 import { showTextDocument } from '../host';
+import { getTemplates } from './templates';
 
 // Mirrors the joi schema this replaced. Non-integer numbers may exceed 2^53, as with joi 10.
 const configScheme = v.object({
@@ -138,6 +139,41 @@ export function tryLoadConfigs(workspace): Promise<any[]> {
 }
 
 
+const DEFAULT_TEMPLATE = {
+  host: 'localhost',
+  protocol: 'sftp',
+  port: 22,
+  username: 'username',
+  remotePath: '/',
+  uploadOnSave: false,
+  useTempFile: false,
+  openSsh: false,
+};
+
+/** A new config from `template`, named after the folder it is created in. */
+export function configFromTemplate(template: any, basePath: string) {
+  if (Array.isArray(template)) {
+    return template;
+  }
+  const name = path.basename(basePath);
+  // `name` first, as in the default template.
+  return Object.assign({ name }, template, { name });
+}
+
+/** Ask which template to use, when the user has saved any. Undefined if cancelled. */
+async function pickTemplate(): Promise<any> {
+  const templates = getTemplates();
+  const names = Object.keys(templates);
+  if (names.length === 0) {
+    return DEFAULT_TEMPLATE;
+  }
+  const items = names
+    .map(name => ({ label: name, template: templates[name] }))
+    .concat({ label: 'Default (built-in)', template: DEFAULT_TEMPLATE });
+  const item = await vscode.window.showQuickPick(items, { placeHolder: 'Create sftp.json from a template' });
+  return item && item.template;
+}
+
 export function newConfig(basePath) {
   const configPath = getConfigPath(basePath);
 
@@ -147,18 +183,12 @@ export function newConfig(basePath) {
         return showTextDocument(vscode.Uri.file(configPath));
       }
 
+      const template = await pickTemplate();
+      if (template === undefined) {
+        return;
+      }
+      const config = configFromTemplate(template, basePath);
       await fs.promises.mkdir(path.dirname(configPath), { recursive: true });
-      const config = {
-        name: 'My Server',
-        host: 'localhost',
-        protocol: 'sftp',
-        port: 22,
-        username: 'username',
-        remotePath: '/',
-        uploadOnSave: false,
-        useTempFile: false,
-        openSsh: false,
-      };
       await fs.promises.writeFile(configPath, JSON.stringify(config, null, 4) + '\n');
       return showTextDocument(vscode.Uri.file(configPath));
     })

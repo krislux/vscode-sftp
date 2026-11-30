@@ -7,7 +7,13 @@ Commands that work on files use the configuration whose `context` contains the f
 ## Setup
 
 ### SFTP: Config
-Create `.vscode/sftp.json` with a template, or open it if it exists.
+Create `.vscode/sftp.json`, or open it if it exists. A new config gets `name` from the folder name. If you have saved templates, you pick one of them or the built-in default.
+
+### SFTP: Save Config as Template
+Save the `sftp.json` in the active editor (or of the workspace folder) as a template for new projects, under a name you choose. Templates are kept in the [sftp.templates](setting.md#sftptemplates) setting, so Settings Sync takes them to your other machines. A config with passwords or other secrets is refused: remove them first (leave out `password` to be asked when connecting, or use `"passphrase": true`).
+
+### SFTP: Delete Template
+Pick a saved template and delete it.
 
 ### SFTP: Set Profile
 Pick the active profile, or `UNSET`. Also available from the status bar menu.
