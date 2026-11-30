@@ -1,3 +1,7 @@
+## 2.1.0 - 2026-11-30
+* Templates: `SFTP: Save Config as Template` saves an `sftp.json` for reuse, and `SFTP: Config` offers the saved templates when creating a new one. They are kept in the `sftp.templates` setting (synced with Settings Sync); a config with passwords or other secrets is refused. `SFTP: Delete Template` removes one.
+* A new `sftp.json` is named after its folder instead of "My Server".
+
 ## 2.0.0 - 2026-11-30
 First release of **Quick SFTP**, a fork of [Natizyskunk's SFTP extension](https://github.com/Natizyskunk/vscode-sftp) 1.16.4. It is a drop-in replacement: same `sftp.json`, commands and settings. It can't be installed alongside the original, because the commands are the same.
 
