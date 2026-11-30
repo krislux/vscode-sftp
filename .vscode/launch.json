@@ -25,20 +25,6 @@
             "program": "${workspaceFolder}/scripts/run-vsix.mjs",
             "args": ["${input:vsixTestFolder}"],
             "console": "integratedTerminal"
-        },
-        {
-            "name": "Launch Tests",
-            "type": "extensionHost",
-            "request": "launch",
-            "runtimeExecutable": "${execPath}",
-            "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}",
-                "--extensionTestsPath=${workspaceRoot}/out/test",
-                "--profile-temp"
-            ],
-            "sourceMaps": true,
-            "outFiles": [ "${workspaceRoot}/out/test/**/*.js" ],
-            "preLaunchTask": "npm: dev"
         }
     ],
     "inputs": [

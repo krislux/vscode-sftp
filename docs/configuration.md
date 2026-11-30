@@ -1,56 +1,23 @@
-# VSCode-SFTP
+# Configuration
 
-Configurations are stored in your project working directory under `../.vscode/sftp.json`. <br>
-The configuration file can always be accessed with `CTRL` + `Shift` + `P`, and searching for `SFTP: Config`.
+The configuration is stored in `.vscode/sftp.json` in the workspace folder. Run `SFTP: Config` from the command palette (`Ctrl+Shift+P`) to create or open it.
 
-![image](https://github.com/user-attachments/assets/5ceff350-7678-4264-98d4-2741a98a9dbe)
+The file holds one configuration object, or an array of them (see [Multiple Context](../README.md#multiple-context)). Unknown options are ignored. Values are checked when a command runs, and a wrong type gives an error such as `"port" must be an integer`.
 
-## Table of Contents
+## Contents
 
-### Configuration
-- [name](#name)
-- [context](#context)
-- [protocol](#protocol)
-- [host](#host)
-- [port](#port)
-- [username](#username)
-- [password](#password)
-- [remotePath](#remotepath)
-- [filePerm](#fileperm)
-- [dirPerm](#dirperm)
-- [uploadOnSave](#uploadonsave)
-- [useTempFile](#usetempfile)
-- [openSsh](#openssh)
-- [downloadOnOpen](#downloadonopen)
-- [syncOption](#syncoption)
-- [ignore](#ignore)
-- [ignoreFile](#ignorefile)
-- [watcher](#watcher)
-- [remoteTimeOffsetInHours](#remotetimeoffsetinhours)
-- [remoteExplorer](#remoteexplorer)
-- [concurrency](#concurrency)
-- [connectTimeout](#connecttimeout)
-- [limitOpenFilesOnRemote](#limitopenfilesonremote)
+- **General:** [name](#name), [context](#context), [protocol](#protocol), [host](#host), [port](#port), [username](#username), [password](#password), [remotePath](#remotepath), [connectTimeout](#connecttimeout)
+- **Transfers:** [uploadOnSave](#uploadonsave), [downloadOnOpen](#downloadonopen), [useTempFile](#usetempfile), [openSsh](#openssh), [filePerm](#fileperm), [dirPerm](#dirperm), [concurrency](#concurrency), [remoteTimeOffsetInHours](#remotetimeoffsetinhours)
+- **Selecting files:** [ignore](#ignore), [ignoreFile](#ignorefile), [watcher](#watcher), [syncOption](#syncoption)
+- **Remote Explorer:** [remoteExplorer](#remoteexplorer)
+- **Profiles and shared settings:** [profiles](#profiles), [defaultProfile](#defaultprofile), [remote](#remote)
+- **SFTP only:** [privateKeyPath](#privatekeypath), [passphrase](#passphrase), [agent](#agent), [interactiveAuth](#interactiveauth), [sshConfigPath](#sshconfigpath), [hop](#hop), [algorithms](#algorithms), [limitOpenFilesOnRemote](#limitopenfilesonremote), [sshCustomParams](#sshcustomparams)
+- **FTP only:** [secure](#secure), [secureOptions](#secureoptions)
 
-### SFTP only configuration
-- [agent](#agent)
-- [privateKeyPath](#privatekeypath)
-- [passphrase](#passphrase)
-- [interactiveAuth](#interactiveauth)
-- [algorithms](#algorithms)
-- [sshConfigPath](#sshconfigpath)
-- [sshCustomParams](#sshcustomparams)
-
-### FTP(s) only configuration
-- [secure](#secure)
-- [secureOptions](#secureoptions)
-
-
-
-## Configuration
+## General
 
 ### name
-A string to identify your configuration.
+A name for the configuration, shown in the Remote Explorer and in messages. Give each configuration a name when the file has more than one.
 
 | Key | Value |
 | --- | --- |
@@ -63,34 +30,33 @@ A string to identify your configuration.
 ```
 
 ### context
-A path relative to the workspace root folder. <br>
-Use this when you want to map a subfolder to the `remotePath`.
+The local folder this configuration covers, relative to the workspace folder. It is mapped to `remotePath`. Use it to sync only a subfolder, or to have several configurations for different subfolders.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *context* | *string* | *The workspace root.* |
+| *context* | *string* | *The workspace folder.* |
 
 ```json
 {
-  "context": "/_subfolder_"
+  "context": "build"
 }
 ```
 
 ### protocol
-Protocol to be used.
+The transfer protocol. `local` copies to a folder on the same machine (`remotePath` is then a local path), for example a mounted network drive.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *protocol* | `sftp` *or* `ftp` | `sftp` |
+| *protocol* | `sftp`, `ftp` *or* `local` | `sftp` |
 
 ```json
 {
-  "protocol": "sftp"
+  "protocol": "ftp"
 }
 ```
 
 ### host
-Hostname or IP address of the server.
+Hostname or IP address of the server. **Required.** For SFTP it can also be a `Host` alias from your [SSH config](#sshconfigpath).
 
 | Key | Value |
 | --- | --- |
@@ -103,20 +69,22 @@ Hostname or IP address of the server.
 ```
 
 ### port
-Port number of the server.
+Port of the server.
 
-| Key | Value |
-| --- | --- |
-| *port* | *integer* |
+| Key | Value | Default |
+| --- | --- | --- |
+| *port* | *integer* | `22` *for SFTP,* `21` *for FTP* |
+
+For implicit FTPS (`"secure": "implicit"`), set the port yourself, usually `990`.
 
 ```json
 {
-  "port": 22
+  "port": 2222
 }
 ```
 
 ### username
-Username for authentication.
+Username for authentication. **Required.** For SFTP it can come from your [SSH config](#sshconfigpath) instead.
 
 | Key | Value |
 | --- | --- |
@@ -129,10 +97,9 @@ Username for authentication.
 ```
 
 ### password
-[!WARNING]
-**Passwords are stored as plain-text!**
+Password for authentication. If it is left out, and there is no other way to log in (key, agent), you are asked for it when connecting.
 
-The password for password-based user authentication.
+> **Warning:** the password is stored in plain text in `sftp.json`. Leave it out, or use a key or an agent, if the file could be shared (e.g. committed to git).
 
 | Key | Value |
 | --- | --- |
@@ -145,46 +112,35 @@ The password for password-based user authentication.
 ```
 
 ### remotePath
-The absolute path on the remote host.
+The folder on the server that `context` is mapped to. **Required.** Use an absolute path.
 
-| Key | Value | Default |
-| --- | --- | --- |
-| *remotePath* | *string* | `/` |
-
-```json
-{
-  "remotePath": "/_subfolder_"
-}
-```
-
-### filePerm
-Set octal file permissions for new files.
-
-| Key | Value | Default |
-| --- | --- | --- |
-| *filePerm* | *number* | `false` |
+| Key | Value |
+| --- | --- |
+| *remotePath* | *string* |
 
 ```json
 {
-  "filePerm": 644
+  "remotePath": "/var/www/site"
 }
 ```
- 
-### dirPerm
-Set octal directory permissions for new directories.
+
+### connectTimeout
+How long to wait for a connection, in milliseconds.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *dirPerm* | *number* | `false` |
+| *connectTimeout* | *integer* | `10000` |
 
 ```json
 {
-  "dirPerm": 750
+  "connectTimeout": 15000
 }
 ```
+
+## Transfers
 
 ### uploadOnSave
-Upload on every save operation of VSCode.
+Upload a file when it is saved in VS Code.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -196,8 +152,21 @@ Upload on every save operation of VSCode.
 }
 ```
 
+### downloadOnOpen
+Download a file from the server when it is opened in VS Code, replacing the local copy. With `"confirm"`, you are asked first.
+
+| Key | Value | Default |
+| --- | --- | --- |
+| *downloadOnOpen* | *boolean* *or* `"confirm"` | `false` |
+
+```json
+{
+  "downloadOnOpen": "confirm"
+}
+```
+
 ### useTempFile
-Upload temp file on every save operation of VSCode to avoid breaking a webpage when a user accesses it while the file is still being uploaded (is incomplete).
+Upload to a temporary file (`<name>.new`) first, and replace the real file only when the upload has finished. Visitors of a website then never see a half-uploaded file. The file's permissions are kept.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -210,11 +179,7 @@ Upload temp file on every save operation of VSCode to avoid breaking a webpage w
 ```
 
 ### openSsh
-Enable atomic file uploads (*only supported by openSSH servers*).
-
-| 💡 Important |
-| :--- |
-| *If set to* `true`*, the* `useTempFile` *option must also be set to* `true`.|
+With `useTempFile`, replace the file in one atomic step, using an OpenSSH extension (`posix-rename`). Only works with OpenSSH servers, and only has an effect together with `useTempFile`.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -222,161 +187,52 @@ Enable atomic file uploads (*only supported by openSSH servers*).
 
 ```json
 {
-  "openSsh": true,
-  "useTempFile": true
+  "useTempFile": true,
+  "openSsh": true
 }
 ```
 
-### downloadOnOpen
-Download the file from the remote server whenever it is opened.
+### filePerm
+Permissions to set on uploaded files, in octal, as a string or a number (`"644"` and `644` are the same). Without it, an existing file keeps its permissions and a new file gets the server's default (SFTP: the local file's permissions).
+
+| Key | Value |
+| --- | --- |
+| *filePerm* | *string* *or* *integer* |
+
+```json
+{
+  "filePerm": "644"
+}
+```
+
+### dirPerm
+Permissions to set on folders created on the server, in octal. Over FTP this needs `SITE CHMOD` support; if the server refuses, a warning is logged and the upload continues.
+
+| Key | Value |
+| --- | --- |
+| *dirPerm* | *string* *or* *integer* |
+
+```json
+{
+  "dirPerm": "755"
+}
+```
+
+### concurrency
+How many files are transferred at the same time over SFTP. Lower it if the server limits the number of open files or sessions. FTP always transfers one file at a time.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *downloadOnOpen* | *boolean* | `false` |
+| *concurrency* | *integer* | `4` |
 
 ```json
 {
-  "downloadOnOpen": true
-}
-```
-
-### syncOption
-Configure the behavior of the `Sync` command.
-
-| Key | Value | Default |
-| --- | --- | --- |
-| *syncOption* | *object* | `{}` |
-
-#### syncOption.delete
-Delete extraneous files from destination directories.
-
-| Key | Value |
-| --- | --- |
-| *syncOption.delete* | *boolean* |
-
-#### syncOption.skipCreate
-Skip creating new files on the destination.
-
-| Key | Value |
-| --- | --- |
-| *syncOption.skipCreate* | *boolean* |
-
-#### syncOption.ignoreExisting
-Skip updating files that exist on the destination.
-
-| Key | Value |
-| --- | --- |
-| *syncOption.ignoreExisting* | *boolean* |
-
-#### syncOption.update
-Update the destination only if a newer version is on the source filesystem.
-
-| Key | Value |
-| --- | --- |
-| *syncOption.update* | *boolean* |
-
-```json
-{
-  "syncOption": {
-    "delete": true,
-    "skipCreate": false,
-    "ignoreExisting": false,
-    "update": true
-  },
-}
-```
-
-### useTempFile
-Upload temp file on every save operation of VSCode to avoid breaking a webpage when a user accesses it while the file is still being uploaded (is incomplete).
-
-| Key | Value | Default |
-| --- | --- | --- |
-| *useTempFile* | *boolean* | `false` |
-
-```json
-{
-  "useTempFile": true
-}
-```
-
-### ignore
-Ignore can be used to ignore files and folders from sync, and even supports wildcards using `*`. <br>
-This is the same behavior as gitignore, all paths relative to context of the current configuration.
- 
-| Key | Value | Default |
-| --- | --- | --- |
-| *ignore* | *string[]* | `[]` |
- 
-```json
-{
-  "ignore": [
-    "/.vscode",
-    "/.git",
-    "/.cache",
-    "/_subfolder_",
-    ".DS_Store",
-    "*.gz",
-    "*.log"
-  ],
-}
-```
-
-### ignoreFile
-Absolute path to the ignore file or Relative path relative to the workspace root folder.
- 
-| Key | Value |
-| --- | --- |
-| *ignoreFile* | *string* |
- 
-```json
-{
-  "ignoreFile": "/.vscode/sftp.json"
-}
-```
-
-### watcher
-Configure the behavior of the `watcher` command.
-
-| Key | Value | Default |
-| --- | --- | --- |
-| *watcher* | *object* | `{}` |
-
-#### watcher.files
-Glob patterns that are watched and when edited outside of the VSCode editor are processed.
-
-| 💡 Important |
-| :--- |
-| *Set* `uploadOnSave` *to* `false` *when you watch everything.*| 
-
-| Key | Value |
-| --- | --- |
-| *watcher.files* | *string* |
- 
-#### watcher.autoUpload
-Upload when the file changed.
-
-| Key | Value |
-| --- | --- |
-| *watcher.autoUpload* | *boolean* |
-
-#### watcher.autoDelete
-Delete when the file is removed.
-
-| Key | Value |
-| --- | --- |
-| *watcher.autoDelete* | *boolean* |
-```json
-{
-  "watcher": {
-    "files": "**/*",
-    "autoUpload": true,
-    "autoDelete": true
-  },
+  "concurrency": 2
 }
 ```
 
 ### remoteTimeOffsetInHours
-The number of hours difference between the local machine and the remote server (remote minus local).
+The difference between the server's clock (or time zone) and the local one, in hours: remote minus local. Sync compares modification times, so set this if the server reports times in another time zone. This is mostly needed for FTP, where many servers list times in their local time.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -384,103 +240,130 @@ The number of hours difference between the local machine and the remote server (
 
 ```json
 {
-  "remoteTimeOffsetInHours": 3
+  "remoteTimeOffsetInHours": -1
 }
 ```
 
-### remoteExplorer
-Configure the behavior of the `remoteExplorer` command.
+## Selecting files
+
+### ignore
+Files and folders to leave out of uploads, downloads and syncs, in [gitignore](https://git-scm.com/docs/gitignore) syntax, relative to `context`.
 
 | Key | Value | Default |
-| --- | --- | --- | 
-| *remoteExplorer* | *object* | `{}` |
- 
-#### remoteExplorer.filesExclude
-Configure that patterns for excluding files and folders. <br>
-The Remote Explorer decides which files and folders to show or hide based on this setting..
+| --- | --- | --- |
+| *ignore* | *string[]* | `[]` |
 
-| Key | Value |
-| --- | --- |
-| *remoteExplorer.filesExclude* | *string[]* |
-
-#### remoteExplorer.order
-
-| Key | Value |
-| --- | --- |
-| *remoteExplorer.order* | *number* |
 ```json
 {
-  "remoteExplorer": {
-    "filesExclude": [],
-    "order": 0
+  "ignore": [".vscode", ".git", ".DS_Store", "*.log", "/node_modules"]
+}
+```
+
+The `Force Upload` and `Force Download` commands disregard these rules.
+
+### ignoreFile
+A file with more ignore rules, one per line, in gitignore syntax. A relative path is relative to the workspace folder; `~` is your home folder. The rules are added to `ignore`.
+
+| Key | Value |
+| --- | --- |
+| *ignoreFile* | *string* |
+
+```json
+{
+  "ignoreFile": ".gitignore"
+}
+```
+
+### watcher
+Watch files for changes made outside the VS Code editor (by a build tool, `git checkout`, a file manager), and upload or delete them on the server. Saves in the editor are handled by `uploadOnSave`; a file is never uploaded twice for the same save. Only allowed at the top level, not in a profile.
+
+| Key | Value | Default |
+| --- | --- | --- |
+| *watcher.files* | *string* (a glob pattern, relative to `context`) | *Nothing is watched.* |
+| *watcher.autoUpload* | *boolean* | `false` |
+| *watcher.autoDelete* | *boolean* | `false` |
+
+```json
+{
+  "watcher": {
+    "files": "dist/**/*.{js,css}",
+    "autoUpload": true,
+    "autoDelete": false
   }
 }
 ```
 
-### concurrency
-Lowering the concurrency could get more stability because some clients/servers have some sort of configured/hard coded limit.
+Changes are collected for about half a second and then handled together. Files that the extension itself downloads are not uploaded back.
 
-| Key | Value | Default |
+### syncOption
+How the `Sync` commands behave. By default a sync copies files that are missing on the destination, and files whose modification time (to the second) or size differ, in either direction of age.
+
+| Key | Value | Effect |
 | --- | --- | --- |
-| *concurrency* | *number* | `4` |
+| *syncOption.delete* | *boolean* | Delete files and folders on the destination that don't exist on the source (except ignored ones). If the source can't be read, nothing is deleted. |
+| *syncOption.skipCreate* | *boolean* | Don't create files that only exist on the source; only update existing ones. |
+| *syncOption.ignoreExisting* | *boolean* | Don't touch files that already exist on the destination; only create missing ones. Existing folders are still searched for new files. |
+| *syncOption.update* | *boolean* | Only copy a file when the source is newer than the destination. |
 
 ```json
 {
-  "concurrency": 3
+  "syncOption": {
+    "delete": true,
+    "update": true
+  }
 }
 ```
 
-### connectTimeout
-The maximum connection time.
+`Sync Both Directions` always copies the newer file, and copies files that exist on only one side to the other. It never deletes, so `delete` has no effect there.
+
+## Remote Explorer
+
+### remoteExplorer
+Options for the SFTP view in the Activity Bar.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *connectTimeout* | *number* | `10000` |
+| *remoteExplorer.filesExclude* | *string[]* (gitignore syntax) | `[]` |
+| *remoteExplorer.order* | *number* | `0` |
+
+`filesExclude` hides files and folders in the Remote Explorer. `.git`, `.svn`, `.hg`, `CVS` and `.DS_Store` are always hidden. `order` sorts the configurations in the explorer, lowest first; equal values are sorted by name.
 
 ```json
 {
-  "connectTimeout": 15000
+  "remoteExplorer": {
+    "filesExclude": ["node_modules", "*.log"],
+    "order": 1
+  }
 }
 ```
 
-### limitOpenFilesOnRemote
-Limit open file descriptors to the specific number in a remote server. <br>
-Set to true for using default `limit(222)`.
+## Profiles and shared settings
 
-| 💡 Important |
-| :--- |
-| *Do not set this unless you have to!* | 
-
-| Key | Value | Default |
-| --- | --- | --- |
-| *limitOpenFilesOnRemote* | *mixed* | `false` |
-
-```json
-{
-  "limitOpenFilesOnRemote": 15000
-}
-```
-
-
-## SFTP only configuration
-
-### agent
-Path to ssh-agent's UNIX socket for ssh-agent-based user authentication. <br>
-Windows users must set to 'pageant' for authenticating with Pagenat or (actual) path to a Cygwin "UNIX socket". <br>
-It'd get more stability because some client/server have some sort of configured/hard coded limit.
+### profiles
+Named sets of options that override the top-level ones, for example for a development and a production server. Switch between them with `SFTP: Set Profile`, or from the [status bar menu](../README.md#status-bar-menu). `context` and `watcher` are only allowed at the top level. See [Profiles](../README.md#profiles) for an example.
 
 | Key | Value |
 | --- | --- |
-| *agent* | *string* |
+| *profiles* | *object* (profile name → options) |
 
-```json
-{
-  "agent": "/_subfolder_/agent"
-}
-```
+### defaultProfile
+The profile to use when the workspace is opened.
+
+| Key | Value |
+| --- | --- |
+| *defaultProfile* | *string* |
+
+### remote
+Take the connection settings from the `remotefs.remote` user setting (as used by the remote-fs extension), so they don't have to be in every project. Options in `sftp.json` take precedence. See [Configuration in User Setting](../README.md#configuration-in-user-setting).
+
+| Key | Value |
+| --- | --- |
+| *remote* | *string* (the name of an entry in `remotefs.remote`) |
+
+## SFTP only
 
 ### privateKeyPath
-Absolute path to user private key.
+Path to your private key. A relative path is relative to the workspace folder; `~` is your home folder. Don't combine it with `agent`.
 
 | Key | Value |
 | --- | --- |
@@ -488,17 +371,16 @@ Absolute path to user private key.
 
 ```json
 {
-  "privateKeyPath": "/.ssh/key.pem"
+  "privateKeyPath": "~/.ssh/id_ed25519"
 }
 ```
 
 ### passphrase
-For an encrypted private key, this is the passphrase string used to decrypt it. <br>
-Set to 'true' for enable passphrase dialog. This will prevent from using cleartext passphrase in this config.
+The passphrase of an encrypted private key. Set it to `true` to be asked for it when connecting, instead of storing it in the file.
 
 | Key | Value |
 | --- | --- |
-| *passphrase* | *mixed* |
+| *passphrase* | *string* *or* `true` |
 
 ```json
 {
@@ -506,17 +388,25 @@ Set to 'true' for enable passphrase dialog. This will prevent from using clearte
 }
 ```
 
-### interactiveAuth
-Enable keyboard interaction authentication mechanism. Set to 'true' to enable `verifyCode` dialog. <br>
-For example using Google Authentication (multi-factor). Or pass array of predefined phrases to automatically enter them without user prompting.
+### agent
+Log in through an SSH agent: the path to the agent's socket, or an environment variable that holds it, written with a `$`. On Windows, use `pageant` for PuTTY's Pageant, or `\\.\pipe\openssh-ssh-agent` for the Windows OpenSSH agent.
 
-| 💡 Note |
-| :--- |
-| *Requires the server to have keyboard-interactive authentication enabled.* | 
+| Key | Value |
+| --- | --- |
+| *agent* | *string* |
+
+```json
+{
+  "agent": "$SSH_AUTH_SOCK"
+}
+```
+
+### interactiveAuth
+Use keyboard-interactive authentication, as for one-time codes (two-factor login). With `true`, you are asked for each answer the server requests. With a list, the answers are given in that order, and you are asked for any further ones. The server must have keyboard-interactive authentication enabled.
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *interactiveAuth* | *boolean*\|*string[]* | 'false' |
+| *interactiveAuth* | *boolean* *or* *string[]* | `false` |
 
 ```json
 {
@@ -524,51 +414,8 @@ For example using Google Authentication (multi-factor). Or pass array of predefi
 }
 ```
 
-### algorithms
-Explicit overrides for the default transport layer algorithms used for the connection.
-
-**Default**:
-```json
-{
-  "algorithms": {
-    "kex": [
-      "ecdh-sha2-nistp256",
-      "ecdh-sha2-nistp384",
-      "ecdh-sha2-nistp521",
-      "diffie-hellman-group-exchange-sha256"
-    ],
-    "cipher": [
-      "aes128-gcm",
-		"aes128-gcm@openssh.com",
-		"aes256-gcm",
-		"aes256-gcm@openssh.com",
-		"aes128-cbc",
-		"aes192-cbc",
-		"aes256-cbc",
-		"aes128-ctr",
-		"aes192-ctr",
-		"aes256-ctr"
-    ],
-    "serverHostKey": [
-      "ssh-rsa",
-      "ssh-dss",
-      "ssh-ed25519",
-      "ecdsa-sha2-nistp256",
-      "ecdsa-sha2-nistp384",
-      "ecdsa-sha2-nistp521",
-      "rsa-sha2-512",
-      "rsa-sha2-256"
-    ],
-    "hmac": [
-      "hmac-sha2-256",
-      "hmac-sha2-512"
-    ]
-  },
-}
-```
-
 ### sshConfigPath
-Absolute path to your SSH configuration file.
+Your SSH client configuration file. Values for the matching `Host` sections (wildcards included, first value wins, as with `ssh`) are used for anything `sftp.json` doesn't set: `HostName`, `Port`, `User`, `IdentityFile`, `ConnectTimeout`, `ServerAliveInterval` and `ServerAliveCountMax`. `Match exec` lines are never run.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -576,12 +423,47 @@ Absolute path to your SSH configuration file.
 
 ```json
 {
-  "sshConfigPath": "~/.ssh/config"
+  "sshConfigPath": "~/.ssh/work_config"
+}
+```
+
+### hop
+Connect through one or more jump hosts. The top-level `host`, `username` etc. are the first hop; `hop` is the next host (an object), or the following hosts in order (an array). See [Connection Hopping](../README.md#connection-hopping) for examples.
+
+| Key | Value |
+| --- | --- |
+| *hop* | *object* *or* *object[]* |
+
+### algorithms
+Override the algorithms used for the connection: `kex`, `cipher`, `serverHostKey` and `hmac`, each a list in order of preference. Without it, the defaults of the [ssh2](https://github.com/mscdex/ssh2#client-methods) library are used, which suit current servers. Only set it for an old server that can't connect otherwise (the debug log shows what the server offers).
+
+| Key | Value |
+| --- | --- |
+| *algorithms* | *object* |
+
+```json
+{
+  "algorithms": {
+    "kex": ["ecdh-sha2-nistp256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"]
+  }
+}
+```
+
+### limitOpenFilesOnRemote
+Limit how many files the extension has open on the server at the same time. Use it only if transfers fail because the server runs out of file descriptors ("Failure" errors). `true` sets the limit to 222; a number sets it to that value, at least 127.
+
+| Key | Value | Default |
+| --- | --- | --- |
+| *limitOpenFilesOnRemote* | *boolean* *or* *integer* | `false` |
+
+```json
+{
+  "limitOpenFilesOnRemote": true
 }
 ```
 
 ### sshCustomParams
-Extra parameters appended to the SSH command used by "Open SSH in Terminal".
+Extra arguments for the `ssh` command that `SFTP: Open SSH in Terminal` runs. They don't affect transfers.
 
 | Key | Value |
 | --- | --- |
@@ -589,20 +471,18 @@ Extra parameters appended to the SSH command used by "Open SSH in Terminal".
 
 ```json
 {
-  "sshCustomParams": "-g"
+  "sshCustomParams": "-t \"cd /var/www; bash\""
 }
 ```
 
-
-## FTP(s) only configuration
+## FTP only
 
 ### secure
-Set to `true` for explicit FTPS (AUTH TLS), which encrypts both the control and data connections. <br>
-Set to `implicit` for implicitly encrypted connections (this mode is deprecated in modern times, but usually uses port 990).
+Encrypt the connection with TLS (FTPS). `true` uses explicit FTPS (`AUTH TLS`) on the normal port, which encrypts both the control and the data connections. `"implicit"` uses implicit FTPS, an older variant that usually runs on port 990 (set [port](#port)).
 
 | Key | Value | Default |
 | --- | --- | --- |
-| *secure* | *mixed* | `false` |
+| *secure* | *boolean* *or* `"implicit"` | `false` |
 
 ```json
 {
@@ -611,11 +491,7 @@ Set to `implicit` for implicitly encrypted connections (this mode is deprecated 
 ```
 
 ### secureOptions
-Additional options to be passed to `tls.connect()`.
-
-| 💡 Note |
-| :--- |
-| *See [TLS connect options callback](https://nodejs.org/api/tls.html#tls_tls_connect_options_callback).* | 
+Extra options for the TLS connection, passed to Node's [`tls.connect()`](https://nodejs.org/api/tls.html#tlsconnectoptions-callback). For example, `"rejectUnauthorized": false` accepts a self-signed certificate (this makes the connection open to impersonation).
 
 | Key | Value |
 | --- | --- |
@@ -624,7 +500,7 @@ Additional options to be passed to `tls.connect()`.
 ```json
 {
   "secureOptions": {
-    "enableTrace": true
+    "rejectUnauthorized": false
   }
 }
 ```
