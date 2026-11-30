@@ -37,13 +37,9 @@ _Note：_ because the commands are the same, Quick SFTP can't be installed along
 To install a `.vsix` file instead, open the "..." menu at the top of the Extensions view and choose "Install from VSIX…".
 
 ## Documentation
-- [Home](docs/home.md)
-- [Settings](docs/setting.md)
-- [Configuration](docs/configuration.md)
-  - [Common configuration](docs/common_configuration.md)
-  - [SFTP configuration](docs/sftp_configuration.md)
-  - [FTP(S) configuration](docs/ftp_configuration.md)
+- [Configuration](docs/configuration.md): every option in `sftp.json`
 - [Commands](docs/commands.md)
+- [Settings](docs/setting.md)
 - [FAQ](FAQ.md)
 
 ## Usage
@@ -79,7 +75,7 @@ _Note：_ backslashes and other special characters must be escaped with a backsl
 8. Done - you can now edit locally and after each save it will upload to sync your remote file with the local copy.
 9. Enjoy!
 
-For detailed explanations, see the [documentation](docs/home.md).
+For all options, see the [configuration reference](docs/configuration.md).
 
 ## Example configurations
 You can see the full list of configuration options [here](docs/configuration.md).

@@ -56,15 +56,16 @@
       "type": "object",
       "title": "sftp configuration",
       "properties": {
-        "sftp.printDebugLog": {
-          "type": "boolean",
-          "default": false,
-          "description": "print debug log on sftp output channel.(reload vscode when change this)"
-        },
         "sftp.debug": {
           "type": "boolean",
           "default": false,
-          "description": "print debug log on sftp output channel.(reload vscode when change this)"
+          "description": "Print debug messages to the sftp output channel. Reload VS Code after changing this."
+        },
+        "sftp.printDebugLog": {
+          "type": "boolean",
+          "default": false,
+          "description": "Print debug messages to the sftp output channel. Reload VS Code after changing this.",
+          "deprecationMessage": "Use sftp.debug instead. This setting still works."
         },
         "sftp.downloadWhenOpenInRemoteExplorer": {
           "type": "boolean",

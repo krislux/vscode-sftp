@@ -1,79 +1,102 @@
-## Common commands
+# Commands
+
+Run the commands from the command palette (`Ctrl+Shift+P`, type `SFTP`), or from the context menus of the Explorer, the editor, the Source Control view and the Remote Explorer. Most only appear once a workspace folder has an `sftp.json`.
+
+Commands that work on files use the configuration whose `context` contains the file, and the active [profile](configuration.md#profiles).
+
+## Setup
 
 ### SFTP: Config
-Create a new configuration file for a project.
+Create `.vscode/sftp.json` with a template, or open it if it exists.
 
 ### SFTP: Set Profile
-Set the current profile.
+Pick the active profile, or `UNSET`. Also available from the status bar menu.
 
-#### KeyBindings Args
-func(profileName: string)
+In a keybinding, pass the profile name as `args` to switch without the picker:
+```json
+{ "key": "ctrl+alt+p", "command": "sftp.setProfile", "args": "prod" }
+```
 
-### SFTP: Upload Active File
-Upload the current file.
+## Upload
+
+### Upload File / Upload Folder
+Upload the selected files or folders (Explorer and editor context menus). Several can be selected at once.
+
+### SFTP: Upload Active File / Upload Active Folder
+Upload the file in the active editor, or the folder it is in.
+
+### SFTP: Upload Project
+Upload everything in `context`.
 
 ### SFTP: Upload Changed Files
-Upload all files changed or created since the last commit to your Git.
-Can be called by default keyboard shortcut `Ctrl+Alt+U`.
+Upload the files that Git reports as changed: modified, added and untracked files are uploaded, deleted files are deleted on the server, and renamed files are uploaded under their new name and removed under the old one. From the Source Control view, the button on "Changes" or "Staged Changes" only uploads that group. Default shortcut: `Ctrl+Alt+U`.
 
-### SFTP: Upload Active Folder
-Upload the entire folder the current file is located in.
+Needs VS Code's built-in Git extension.
 
-### SFTP: Download Active File
-Download the remote version of the current file and overwrite the local copy.
+### To All Profiles
+`Upload File`, `Upload Active File`, `Upload Folder`, `Upload Active Folder`, `Upload Project` and `Force Upload` each have a `To All Profiles` variant, which uploads to every profile in the configuration. They ask for confirmation first.
 
-### SFTP: Download Active Folder
-Download the entire folder the current file is located in.
+## Download
+
+### Download File / Download Folder
+Download the selected files or folders, replacing the local copies.
+
+### SFTP: Download Active File / Download Active Folder
+Download the remote version of the file in the active editor, or of the folder it is in.
+
+### SFTP: Download Project
+Download everything in `remotePath` to `context`. With an empty local folder, this is a good way to start.
+
+## Force Upload / Force Download
+Like Upload and Download, but disregarding the [ignore](configuration.md#ignore) rules. In a context menu, hold `Alt` to turn Upload into Force Upload and Download into Force Download.
+
+## Sync
 
 ### SFTP: Sync Local -> Remote
-1. Any files that exist on both local and remote that have a different timestamp between local and remote are copied over.
-2. Any files that only exist on the local are copied over.
-
-You can change the default behavior by [syncOption](configuration.md#syncoption).
+Make the remote folder match the local one: copy files that are missing on the server, and files whose modification time or size differ. Choose the folder, or run it on a folder in the Explorer. [syncOption](configuration.md#syncoption) changes what is copied, and can delete files on the server that don't exist locally.
 
 ### SFTP: Sync Remote -> Local
-Same as `Sync Local -> Remote`, but in the opposite direction.
+The same in the other direction.
 
 ### SFTP: Sync Both Directions
-Compare file modification times, and will always perform the action that causes the newest file to be present in both locations.
+Copy the newer version of each file to the other side, and files that exist on only one side to the other. Nothing is deleted. Of [syncOption](configuration.md#syncoption), only `skipCreate` and `ignoreExisting` apply.
 
-*Only [skipCreate](configuration.md#syncoptionskipcreate) and [ignoreExisting](configuration.md#syncoptionignoreexisting) are valid for this command.*
+## Compare and browse
+
+### Diff with Remote / SFTP: Diff Active File with Remote
+Open a diff of the local file and the remote version.
+
+### SFTP: List
+Pick a remote file or folder from a list and download it. A file is opened afterwards.
+
+### SFTP: List All
+Like List, but also shows ignored files.
 
 ### SFTP: List Active Folder
-List the folder the current file is located in.
+Like List, starting in the remote folder of the file in the active editor.
 
-### SFTP: Upload To All Profiles
-Upload files or folders to every profile defined in your configuration. Available variants: `Upload File To All Profiles`, `Upload Active File To All Profiles`, `Upload Folder To All Profiles`, `Upload Active Folder To All Profiles`, `Upload Project To All Profiles` and `Force Upload To All Profiles`.
+### Reveal in Remote Explorer / Reveal in Explorer
+Show the file in the Remote Explorer, or a remote file's local copy in the Explorer.
 
-*`Upload File To All Profiles` and `Upload Folder To All Profiles` ask for confirmation before uploading.*
+## Remote Explorer
+These are in the context menu of the SFTP view in the Activity Bar.
+
+- **View Content:** open a remote file read-only. With the setting [downloadWhenOpenInRemoteExplorer](setting.md#sftpdownloadwhenopeninremoteexplorer), clicking a file downloads it instead.
+- **Edit in Local:** download the file and open the local copy.
+- **Create File / Create Folder / Delete:** change files directly on the server. Delete asks for confirmation.
+- **Refresh:** reload the selected folder, or all of them.
+- **Open SSH in Terminal:** open an `ssh` session to the server in VS Code's terminal (SFTP configurations only). [sshCustomParams](configuration.md#sshcustomparams) adds arguments.
 
 ### SFTP: Refresh Active Remote File
-Reload the content of the remote file currently open in the editor. Also available as a refresh button in the editor title bar for remote files.
+Reload a remote file open in the editor (View Content). Also a button in the editor title bar.
 
-### sftp.upload
-Upload file or folders.
-
-#### KeyBindings Args
-func(fspaths: string[])
-
-### sftp.download
-Download file or folders.
-
-#### KeyBindings Args
-func(fspaths: string[])
+## Other
 
 ### SFTP: Cancel All Transfers
-Stop the current transfers (upload and download).
+Stop all running and queued transfers.
 
-### SFTP: Open SSH in Terminal
-Open a terminal in VSCode and auto login to a specific server.
-
-
-## Alt commands
-An alternative command can be found when pressing `Alt` while opening a menu.
-
-### Force Download
-Download file but disregard ignore rules.
-
-### Force Upload
-Upload file but disregard ignore rules.
+### sftp.upload / sftp.download (keybindings only)
+Upload or download the given local paths, disregarding the ignore rules. They are not in the command palette; use them in a keybinding with `args`:
+```json
+{ "key": "ctrl+alt+d", "command": "sftp.upload", "args": ["/home/me/project/dist/app.js"] }
+```
