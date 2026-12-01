@@ -11,11 +11,12 @@ const configScheme = v.object({
   name: v.string(),
   context: v.string(),
   protocol: v.oneOf('sftp', 'ftp', 'local'),
-  // Not required here: checked when connecting (FileService.getRemoteFileSystem).
+  // host and username aren't required here: checked when connecting
+  // (FileService.getRemoteFileSystem), so a profile that never connects can leave them out.
   host: v.string(),
   port: v.number({ integer: true }),
   connectTimeout: v.number({ integer: true }),
-  username: v.required(v.string()),
+  username: v.string(),
   password: v.string(null),
   agent: v.string(null),
   privateKeyPath: v.string(null),

@@ -84,7 +84,7 @@ For implicit FTPS (`"secure": "implicit"`), set the port yourself, usually `990`
 ```
 
 ### username
-Username for authentication. **Required.** For SFTP it can come from your [SSH config](#sshconfigpath) instead.
+Username for authentication. **Required to connect**, like `host`. For SFTP it can come from your [SSH config](#sshconfigpath) instead.
 
 | Key | Value |
 | --- | --- |

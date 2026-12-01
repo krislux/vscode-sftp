@@ -501,12 +501,18 @@ export default class FileService {
   }
 
   getRemoteFileSystem(config: ServiceConfig): Promise<FileSystem> {
-    // `host` isn't required by the config validation, so a profile can leave it out
-    // (e.g. a profile that only turns syncing off). It's needed from here on.
-    if (config.protocol !== 'local' && !config.host) {
-      return Promise.reject(
-        new Error('No "host" is set. Set one in sftp.json, or choose another profile.')
-      );
+    // `host` and `username` aren't required by the config validation, so a profile can
+    // leave them out (e.g. a profile that only turns syncing off). They're needed from here on.
+    if (config.protocol !== 'local') {
+      const missing = ['host', 'username'].filter(key => !config[key]);
+      if (missing.length > 0) {
+        return Promise.reject(
+          new Error(
+            `No ${missing.map(key => `"${key}"`).join(' or ')} is set.` +
+              ' Set it in sftp.json, or choose another profile.'
+          )
+        );
+      }
     }
     const hostInfo = getHostInfo(config);
     this._remoteHostInfos.set(remoteFsKey(hostInfo), hostInfo);

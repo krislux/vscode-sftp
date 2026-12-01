@@ -93,18 +93,17 @@ describe('ignore with a remote path that starts like the local folder (ISSUES #5
   });
 });
 
-describe('a profile without a host (e.g. one that only turns syncing off)', () => {
+describe('a profile without host and username (e.g. one that only turns syncing off)', () => {
   const sshConfigPath = sshConfigFile(`
 Host *
   ServerAliveInterval 15
 `);
   const raw = {
-    username: 'me',
     remotePath: '/',
     sshConfigPath,
     profiles: {
       local: { uploadOnSave: false },
-      dev: { host: 'dev.example.com', uploadOnSave: true },
+      dev: { host: 'dev.example.com', username: 'me', uploadOnSave: true },
     },
   };
 
@@ -117,6 +116,7 @@ Host *
   test('loads without error, even with an ~/.ssh/config', () => {
     const config = serviceWith(raw).getConfig('local');
     expect(config.host).toBeUndefined();
+    expect(config.username).toBeUndefined();
     expect(config.uploadOnSave).toBe(false);
   });
 
@@ -128,6 +128,12 @@ Host *
   test('fails with a clear message only when connecting', async () => {
     const service = serviceWith(raw);
     const config = service.getConfig('local');
-    await expect(service.getRemoteFileSystem(config)).rejects.toThrow('No "host" is set');
+    await expect(service.getRemoteFileSystem(config)).rejects.toThrow('No "host" or "username" is set');
+  });
+
+  test('a host alone is not enough to connect', async () => {
+    const service = serviceWith({ ...raw, profiles: { nouser: { host: 'h' } } });
+    const config = service.getConfig('nouser');
+    await expect(service.getRemoteFileSystem(config)).rejects.toThrow('No "username" is set');
   });
 });

@@ -109,8 +109,10 @@ export default checkCommand({
       remoteConfig = item.config;
     }
 
-    if (!remoteConfig.host) {
-      vscode.window.showErrorMessage('No "host" is set. Set one in sftp.json, or choose another profile.');
+    if (!remoteConfig.host || !remoteConfig.username) {
+      vscode.window.showErrorMessage(
+        `No ${remoteConfig.host ? '"username"' : '"host"'} is set. Set it in sftp.json, or choose another profile.`
+      );
       return;
     }
 
