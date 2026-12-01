@@ -1,3 +1,6 @@
+## 2.1.1 - 2026-12-01
+* A profile without `host` or `username` (e.g. one that only turns syncing off) no longer fails with "Cannot read properties of undefined (reading 'Host')" when you have an `~/.ssh/config`, and is no longer rejected on save. They are only required when connecting; a profile without them gives a clear error then.
+
 ## 2.1.0 - 2026-11-30
 * Templates: `SFTP: Save Config as Template` saves an `sftp.json` for reuse, and `SFTP: Config` offers the saved templates when creating a new one. They are kept in the `sftp.templates` setting (synced with Settings Sync); a config with passwords or other secrets is refused. `SFTP: Delete Template` removes one.
 * A new `sftp.json` is named after its folder instead of "My Server".
