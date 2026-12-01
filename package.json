@@ -2,7 +2,7 @@
   "name": "quick-sftp",
   "displayName": "Quick SFTP",
   "description": "SFTP/FTP sync",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "publisher": "krislux",
   "author": "Kris Lux (https://github.com/krislux)",
   "engines": {
