@@ -31,13 +31,20 @@ describe('config validation', () => {
     });
   });
 
-  test('host, username and remotePath are required', () => {
+  test('username and remotePath are required', () => {
     valid(base());
-    for (const key of ['host', 'username', 'remotePath']) {
+    for (const key of ['username', 'remotePath']) {
       const config = base();
       delete config[key];
       invalid(config);
     }
+  });
+
+  test('host is optional (checked when connecting), but must be a string', () => {
+    const config = base();
+    delete config.host;
+    valid(config);
+    invalid({ ...base(), host: 42 });
   });
 
   test('unknown keys are allowed', () => {

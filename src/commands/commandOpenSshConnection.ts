@@ -109,6 +109,11 @@ export default checkCommand({
       remoteConfig = item.config;
     }
 
+    if (!remoteConfig.host) {
+      vscode.window.showErrorMessage('No "host" is set. Set one in sftp.json, or choose another profile.');
+      return;
+    }
+
     const sshCommand = buildSshCommand(
       {
         host: remoteConfig.host,

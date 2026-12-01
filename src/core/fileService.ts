@@ -226,7 +226,8 @@ function mergeConfigWithExternalRefer(
     cache.set(sshConfigPath, sshConfigContent);
   }
 
-  if (!sshConfigContent) {
+  // A profile without a host (e.g. one that only turns syncing off) has nothing to look up.
+  if (!sshConfigContent || !copied.host) {
     return copied;
   }
 
@@ -500,6 +501,13 @@ export default class FileService {
   }
 
   getRemoteFileSystem(config: ServiceConfig): Promise<FileSystem> {
+    // `host` isn't required by the config validation, so a profile can leave it out
+    // (e.g. a profile that only turns syncing off). It's needed from here on.
+    if (config.protocol !== 'local' && !config.host) {
+      return Promise.reject(
+        new Error('No "host" is set. Set one in sftp.json, or choose another profile.')
+      );
+    }
     const hostInfo = getHostInfo(config);
     this._remoteHostInfos.set(remoteFsKey(hostInfo), hostInfo);
     return createRemoteIfNoneExist(hostInfo);

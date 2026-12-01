@@ -56,7 +56,7 @@ The transfer protocol. `local` copies to a folder on the same machine (`remotePa
 ```
 
 ### host
-Hostname or IP address of the server. **Required.** For SFTP it can also be a `Host` alias from your [SSH config](#sshconfigpath).
+Hostname or IP address of the server. **Required to connect.** It may be left out of a profile that never connects (e.g. one that only turns syncing off); you get an error only when something tries to connect. For SFTP it can also be a `Host` alias from your [SSH config](#sshconfigpath).
 
 | Key | Value |
 | --- | --- |
