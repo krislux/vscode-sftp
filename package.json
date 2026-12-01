@@ -759,7 +759,7 @@
     "ignore": "^7.0.17",
     "ssh-config": "^5.3.1",
     "ssh2": "^1.17.0",
-    "upath": "^2.0.1"
+    "upath": "^3.0.8"
   },
   "jest": {
     "verbose": true,
